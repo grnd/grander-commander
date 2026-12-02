@@ -96,12 +96,20 @@ describe('catalog', () => {
     }
   });
 
+  // The box is a layer over the panel: its Backspace wins only while it is open.
+  it('gives Backspace to the search box while it is open, and the panel otherwise', () => {
+    const table = buildKeyTable(defaultBindings());
+    expect(lookupKey(table, 'quickSearch', 'Backspace')).toBe('quickSearchBackspace');
+    expect(lookupKey(table, 'panel', 'Backspace')).toBe('eraseCommandLineOrParent');
+  });
+
   it('keeps the bindings the app shipped with', () => {
     const b = defaultBindings();
     expect(bindingsFor(b, 'global', 'copy')).toContain('F5');
     expect(bindingsFor(b, 'panel', 'navigateInto')).toContain('Enter');
     expect(bindingsFor(b, 'panel', 'eraseCommandLineOrParent')).toContain('Backspace');
     expect(bindingsFor(b, 'quickSearch', 'clearSelection')).toEqual([]);
+    expect(bindingsFor(b, 'quickSearch', 'quickSearchBackspace')).toEqual(['Backspace']);
     expect(bindingsFor(b, 'viewer', 'viewerPageDown')).toContain('PageDown');
     expect(bindingsFor(b, 'editor', 'editorSave')).toContain('Cmd+S');
     expect(bindingsFor(b, 'panel', 'trash')).toContain('Cmd+Delete');

@@ -410,6 +410,122 @@ describe('keyboard routing', () => {
   });
 });
 
+// A typo in the prefix used to cost Escape and a new search: Backspace erased
+// the command line or walked up a folder, and the folder change closed the box.
+describe('Backspace in the quick-search box', () => {
+  beforeEach(() => {
+    useStore.setState({
+      dialog: null, favoritePickerOpen: false, terminalOpen: false, quickSearch: null,
+      activeSide: 'left',
+      panels: { left: initialPanelState('/home/u'), right: initialPanelState('/home/u/Documents') },
+    });
+    (window as unknown as { gc: ReturnType<typeof mockApi> }).gc = mockApi();
+  });
+
+  const backspace = () => fireEvent.keyDown(document, { key: 'Backspace', code: 'Backspace' });
+  const buffer = () => useStore.getState().quickSearch?.buffer;
+
+  it('drops the last character and moves to the first match of the rest', async () => {
+    const gc = (window as unknown as { gc: ReturnType<typeof mockApi> }).gc;
+    gc.fs.listDir.mockResolvedValue({
+      ok: true,
+      value: [entry('read', 'me'), entry('report', 'txt'), entry('zebra', 'txt')],
+    });
+    render(<App />);
+    await listed();
+    startIn('/a/b');
+    fireEvent.change(cmdline(), { target: { value: 'ls' } });
+    cmdline().blur();
+
+    search('rep');
+    await waitFor(() => expect(cursorName()).toBe('report.txt'));
+    backspace();
+
+    await waitFor(() => expect(buffer()).toBe('re'));
+    expect(screen.getByText('re')).toBeInTheDocument();
+    expect(cursorName()).toBe('read.me');
+    expect(cmdline().value).toBe('ls');
+    expect(activePath()).toBe('/a/b');
+  });
+
+  it('closes the box when the last character goes, and leaves the cursor put', async () => {
+    listReports();
+    render(<App />);
+    await listed();
+    startIn('/a/b');
+
+    search('r');
+    await waitFor(() => expect(cursorName()).toBe('repo'));
+    backspace();
+
+    await waitFor(() => expect(document.querySelector('.gc-quicksearch')).toBeNull());
+    expect(useStore.getState().quickSearch).toBeNull();
+    expect(cursorName()).toBe('repo');
+    expect(activePath()).toBe('/a/b');
+  });
+
+  it('clears the no-match mark once the shorter prefix matches', async () => {
+    listReports();
+    render(<App />);
+    await listed();
+
+    search('rep');
+    await waitFor(() => expect(cursorName()).toBe('repo'));
+    // Off the match set, so the move back onto a match can be seen.
+    const stuff = activePanel().entries.findIndex((en) => en.name === 'stuff');
+    act(() => { useStore.getState().replacePanel('left', { cursor: stuff }); });
+    fireEvent.keyDown(document, { key: 'q', code: 'KeyQ' });
+    await waitFor(() => expect(document.querySelector('.gc-quicksearch.is-nomatch')).toBeTruthy());
+    expect(cursorName()).toBe('stuff');
+
+    backspace();
+
+    await waitFor(() => expect(document.querySelector('.gc-quicksearch.is-nomatch')).toBeNull());
+    expect(buffer()).toBe('rep');
+    expect(cursorName()).toBe('repo');
+  });
+
+  it('removes a whole emoji or Hebrew letter', async () => {
+    render(<App />);
+    await listed();
+
+    search('n');
+    await waitFor(() => expect(buffer()).toBe('n'));
+    fireEvent.keyDown(document, { key: 'ש', code: 'KeyA' });
+    await waitFor(() => expect(buffer()).toBe('nש'));
+    // A keydown cannot carry an emoji, so it arrives the way the picker puts it.
+    act(() => {
+      const qs = useStore.getState().quickSearch!;
+      useStore.getState().setQuickSearch({ ...qs, buffer: 'nש😀' });
+    });
+
+    backspace();
+    await waitFor(() => expect(buffer()).toBe('nש'));
+    backspace();
+    await waitFor(() => expect(buffer()).toBe('n'));
+  });
+
+  it('keeps erasing the command line and walking up while no box is open', async () => {
+    render(<App />);
+    await listed();
+    startIn('/a/b');
+    search('n');
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(useStore.getState().quickSearch).toBeNull());
+
+    fireEvent.change(cmdline(), { target: { value: 'ls' } });
+    cmdline().blur();
+    backspace();
+    await waitFor(() => expect(cmdline().value).toBe('l'));
+    expect(activePath()).toBe('/a/b');
+
+    fireEvent.change(cmdline(), { target: { value: '' } });
+    cmdline().blur();
+    backspace();
+    await waitFor(() => expect(activePath()).toBe('/a'));
+  });
+});
+
 // xterm's helper element is a <textarea>, so the text-field branch used to pass
 // the shell's own control keys to the panel: Ctrl+H toggled hidden files while
 // the user was erasing a character in bash.

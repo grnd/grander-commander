@@ -38,7 +38,13 @@ describe('shortcutRows', () => {
 
   it('has no rows for a context the catalog does not use yet', () => {
     expect(rows.some((r) => r.context === 'input')).toBe(false);
-    expect(rows.some((r) => r.context === 'quickSearch')).toBe(false);
+  });
+
+  it('gives the search box its Backspace row, and lets it change', () => {
+    const qs = rows.filter((r) => r.context === 'quickSearch');
+    expect(qs.map((r) => r.command)).toEqual(['quickSearchBackspace']);
+    expect(qs[0].contextLabel).toBe('Quick search');
+    expect(qs[0].fixed).toBeNull();
   });
 
   it('keeps the catalog’s category on each row', () => {

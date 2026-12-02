@@ -141,6 +141,19 @@ describe('ShortcutsTab', () => {
     }));
   });
 
+  it('lists the quick-search Backspace and lets another key replace it', async () => {
+    render(<ShortcutsTab />);
+    const trim = await row('Delete the last search character — Quick search');
+    expect(trim).toHaveTextContent('⌫');
+    fireEvent.click(within(trim).getByRole('button', { name: /record/i }));
+    fireEvent.keyDown(document, { key: 'F12', code: 'F12' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(keymap.apply).toHaveBeenCalledWith({
+      revision: 1, op: { kind: 'assign', context: 'quickSearch', command: 'quickSearchBackspace', key: 'F12' },
+    }));
+  });
+
   it('reports a take-over and undoes it', async () => {
     keymap.apply.mockResolvedValue({
       ok: true, snapshot: snapshot(defaultBindings(), 2),

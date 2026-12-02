@@ -131,3 +131,26 @@ describe('a take-over follows the resolution chain', () => {
     expect(keys(back, 'quickLook', 'panel')).toEqual(['Space']);
   });
 });
+
+// The quick-search box is a mode over the panel, so the two can hold the same
+// key: Backspace trims the search while the box is open and erases the command
+// line otherwise.
+describe('a take-over and the quick-search layer', () => {
+  it('leaves the panel its Backspace when the search row is reset', () => {
+    const out = applyOp(emptyFile(),
+      { kind: 'assign', context: 'quickSearch', command: 'quickSearchBackspace', key: 'Ctrl+H' });
+    const { file, displaced } = applyOp(out.file,
+      { kind: 'resetCommand', context: 'quickSearch', command: 'quickSearchBackspace' });
+    expect(keys(file, 'quickSearchBackspace', 'quickSearch')).toEqual(['Backspace']);
+    expect(keys(file, 'eraseCommandLineOrParent', 'panel')).toEqual(['Backspace']);
+    expect(keys(file, 'toggleHidden')).toEqual(['Ctrl+H']);
+    expect(displaced).toEqual([]);
+  });
+
+  it('leaves the search its Backspace when the panel takes Backspace', () => {
+    const { file, displaced } = applyOp(emptyFile(),
+      { kind: 'assign', context: 'panel', command: 'navigateUp', key: 'Backspace' });
+    expect(keys(file, 'quickSearchBackspace', 'quickSearch')).toEqual(['Backspace']);
+    expect(displaced).toEqual([{ context: 'panel', command: 'eraseCommandLineOrParent', key: 'Backspace' }]);
+  });
+});

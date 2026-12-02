@@ -94,6 +94,23 @@ describe('the renderer follows the keymap', () => {
     await waitFor(() => expect(useStore.getState().panels.left.showHidden).toBe(!before));
   });
 
+  it('trims the quick search with a rebound key', async () => {
+    render(<App />);
+    await listed();
+    await waitFor(() => expect(onChanged).not.toBeNull());
+    const base = defaultBindings();
+
+    act(() => {
+      onChanged!(snapshotOf({ ...base, quickSearch: { quickSearchBackspace: ['F12'] } }, 2));
+    });
+
+    fireEvent.keyDown(document, { key: 'n', code: 'KeyN', altKey: true });
+    fireEvent.keyDown(document, { key: 'o', code: 'KeyO' });
+    await waitFor(() => expect(useStore.getState().quickSearch?.buffer).toBe('no'));
+    fireEvent.keyDown(document, { key: 'F12', code: 'F12' });
+    await waitFor(() => expect(useStore.getState().quickSearch?.buffer).toBe('n'));
+  });
+
   it('shows the new key in the F-key bar and the cheatsheet', async () => {
     render(<App />);
     await listed();
