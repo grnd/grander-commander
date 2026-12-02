@@ -59,6 +59,9 @@ export const CATALOG: readonly CommandMeta[] = [
   { id: 'navigateUp', label: 'Parent folder', category: 'Navigation', context: 'panel', defaults: [] },
   { id: 'eraseCommandLineOrParent', label: 'Erase the command line, or parent folder',
     category: 'Navigation', context: 'panel', defaults: ['Backspace'] },
+  // Shadows the panel's Backspace only while the box is open.
+  { id: 'quickSearchBackspace', label: 'Delete the last search character',
+    category: 'Navigation', context: 'quickSearch', defaults: ['Backspace'] },
   { id: 'focusPathBar', label: 'Focus the path bar', category: 'Navigation', context: 'global', defaults: ['Cmd+L'] },
   { id: 'focusPathBarRoot', label: 'Focus the path bar at root', category: 'Navigation', context: 'panel', defaults: ['Slash'] },
   { id: 'revealInPanel', label: 'Reveal in the panel', category: 'Navigation', context: 'global', defaults: ['Cmd+Enter'] },

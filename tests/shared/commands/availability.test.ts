@@ -40,6 +40,13 @@ describe('canRun', () => {
     }
   });
 
+  // The box can be open over any listing, and trimming it touches no file.
+  it('lets the quick-search Backspace run over any listing', () => {
+    for (const activeSource of ['fs', 'archive', 'search'] as const) {
+      expect(canRun('quickSearchBackspace', { ...base, activeSource }), activeSource).toBe(true);
+    }
+  });
+
   it('refuses argument-taking commands', () =>
     expect(canRun('runShellCommand', base)).toBe(false));
 

@@ -367,6 +367,18 @@ export function App() {
         }
         return navigateUp(navCtx);
       }
+      case 'quickSearchBackspace': {
+        const qs = s.quickSearch;
+        if (!qs) return;
+        // By code point, as the command line erases: an emoji is one character.
+        const buffer = [...qs.buffer].slice(0, -1).join('');
+        // Erasing the last character closes the box and leaves the cursor put.
+        if (!buffer) { s.setQuickSearch(null); return; }
+        const idx = searchMatches(active.entries, buffer)[0] ?? -1;
+        if (idx >= 0) setActive({ cursor: idx });
+        s.setQuickSearch({ ...qs, buffer, matched: idx >= 0 });
+        return;
+      }
       case 'openSettings':
         void api.keymap.openSettings();
         return;

@@ -40,11 +40,16 @@ export function buildKeyTable(bindings: Bindings): KeyTable {
  * A key bound in `panel` shadows the same key in `global`, because the panel
  * looks in `panel` first. A key bound in `global` is shadowed by one in
  * `panel`. Both directions matter, so a take-over has to cover them.
+ *
+ * Quick search is the exception. Its keys shadow the panel's only while the
+ * box is open, and the panel's keys still fire everywhere else, so the two
+ * never collide: Backspace trims the search and still erases the command line.
  */
 export function collidingContexts(context: Context): Context[] {
+  if (context === 'quickSearch') return ['quickSearch'];
   const found = new Set<Context>(CHAIN[context] ?? [context]);
   for (const [other, chain] of Object.entries(CHAIN) as [Context, readonly Context[]][]) {
-    if (chain.includes(context)) found.add(other);
+    if (other !== 'quickSearch' && chain.includes(context)) found.add(other);
   }
   return [...found];
 }
