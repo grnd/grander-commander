@@ -16,7 +16,7 @@ jobs:
     name: Typecheck, lint and test
     # Matches the release job: node-pty and electron-builder's install step
     # build native modules against macOS here, same as the shipped app.
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
